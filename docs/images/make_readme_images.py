@@ -1,44 +1,19 @@
-#!/usr/bin/env python3
-"""
-Test script to verify all README examples work correctly.
+"""Generate the images in README.rst, using the code shown there.  This needs LaTeX."""
 
-This script tests each example circuit from the README to ensure
-they parse correctly and generate valid netlists.
+from pathlib import Path
 
-Usage:
-    python test_readme_examples.py
-"""
-
-import sys
 import ltparser
 
-examples_dir = "../../tests/examples/"
+DOCS = Path(__file__).resolve().parent.parent
 
-asc_files = [
+for name in (
     "passive_filter_band_pass",
-    "amm_test_6",
-    "twin_t",
     "voltage_divider_6",
-    "volt_test_6",
     "inverting_opamp_simple",
-]
-
-
-def create_image(name):
-    """Create passive band_pass filter image."""
-    print("creating image for", name)
-
+    "twin_t",
+    "amm_test_6",
+    "volt_test_6",
+):
     lt = ltparser.LTspice()
-    lt.read(examples_dir + name + ".asc")
-    cct = lt.circuit()
-    cct.draw(name + ".png", scale=0.5)
-
-
-def main():
-    """Make all images."""
-    for name in asc_files:
-        create_image(name)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    lt.read(DOCS / "data" / f"{name}.asc")
+    lt.circuit().draw(str(DOCS / "images" / f"{name}.png"), scale=0.5)

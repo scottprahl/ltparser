@@ -1,204 +1,142 @@
 """
 Component handling for ltparser.
 
-Handles component-specific logic, pin matching, and coordinate transformations.
+Finds the type, name, and pins of each symbol in a schematic.
 """
 
+import re
+from dataclasses import dataclass
+
 from .config import COMPONENTS_CONFIG
+from .utils import LTspiceError
+
+# LTspice rotates clockwise, with y increasing downward, and then mirrors
+ORIENTATIONS = {
+    "R0": lambda x, y: (x, y),
+    "R90": lambda x, y: (-y, x),
+    "R180": lambda x, y: (-x, -y),
+    "R270": lambda x, y: (y, -x),
+    "M0": lambda x, y: (-x, y),
+    "M90": lambda x, y: (y, x),
+    "M180": lambda x, y: (x, -y),
+    "M270": lambda x, y: (-y, -x),
+}
 
 
-def node_key(x, y):
-    """Create a unique key for a node at coordinates (x, y)."""
-    return f"{x:04d}_{y:04d}"
+@dataclass
+class Component:
+    """A component in a schematic.
 
-
-def rotate_point(x, y, direction):
+    Attributes:
+        kind (str): name of the symbol in the configuration, for example ``res``
+        prefix (str): type of component in lcapy, for example ``R``
+        name (str): name in LTspice, for example ``R1``
+        pins (dict): coordinates of each pin
+        attributes (dict): other attributes in LTspice, for example ``Value``
     """
-    Rotate a point based on component direction.
+
+    kind: str
+    prefix: str
+    name: str
+    pins: dict
+    attributes: dict
+
+
+def rotate_point(x, y, orientation):
+    """
+    Rotate and mirror a point.
 
     Args:
-        x: horizontal coordinate of point
-        y: vertical coordinate of point
-        direction: 'down' (R0), 'left' (R90), 'up' (R180), 'right' (R270)
+        x (int): horizontal coordinate of point
+        y (int): vertical coordinate of point
+        orientation (str): rotation ``R0``, ``R90``, ``R180``, or ``R270``.  The same
+            with ``M`` is also mirrored left to right.
 
     Returns:
-        tuple: Rotated (x, y) coordinates
+        tuple: (x, y) coordinates in the schematic
     """
-    rotations = {
-        "down": (x, y),  # R0
-        "left": (-y, x),  # R90
-        "up": (-x, -y),  # R180
-        "right": (y, -x),  # R270
-    }
-    return rotations.get(direction, (x, y))
+    return ORIENTATIONS[orientation](x, y)
 
 
-class ComponentMatcher:
-    """Handles matching component pins to circuit nodes."""
+def direction_between(start, end):
+    """
+    Describe the direction from one point to another.
 
-    def __init__(self, nodes_dict):
-        """
-        Initialize component matcher.
+    Args:
+        start (tuple): (x, y) coordinates
+        end (tuple): (x, y) coordinates
 
-        Args:
-            nodes_dict: Dictionary mapping node keys to node numbers
-        """
-        self.nodes = nodes_dict
+    Returns:
+        str: ``right``, ``left``, ``down``, or ``up``
+    """
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    if abs(dx) > abs(dy):
+        return "right" if dx > 0 else "left"
+    return "down" if dy > 0 else "up"
 
-    def match_opamp_nodes(self, x, y, direction):
-        """
-        Match 5-pin op-amp (UniversalOpamp2) pins to circuit nodes.
 
-        Args:
-            x: horizontal coordinate of op-amp origin
-            y: vertical coordinate of op-amp origin
-            direction: Orientation ('down', 'left', 'up', 'right')
+def find_symbol(symbol):
+    """
+    Find a symbol in the configuration.
 
-        Returns:
-            Dict mapping pin names to node numbers/names
-        """
-        # Pin positions in default orientation (down/R0)
-        pin_positions = {
-            "in_minus": (-32, -16),  # Inverting input
-            "in_plus": (-32, 16),  # Non-inverting input
-            "out": (32, 0),  # Output
-            "vcc": (0, -32),  # V+ power
-            "vee": (0, 32),  # V- power
-        }
+    Args:
+        symbol (str): name in the schematic, perhaps with a folder such as ``Misc/``
 
-        nodes = {}
-        for pin_name, (px, py) in pin_positions.items():
-            # Rotate pin position based on component direction
-            rx, ry = rotate_point(px, py, direction)
+    Returns:
+        str: name in the configuration
 
-            # Get node at this location
-            key = node_key(x + rx, y + ry)
-            nodes[pin_name] = self.nodes.get(key, "?")
+    Raises:
+        LTspiceError: if the symbol cannot be converted
+    """
+    name = re.split(r"[/\\]+", symbol)[-1]
+    if name in COMPONENTS_CONFIG:
+        return name
+    for known in COMPONENTS_CONFIG:
+        if known.lower() == name.lower():
+            return known
+    raise LTspiceError(f"the symbol '{symbol}' cannot be converted")
 
-        return nodes
 
-    def match_simple_opamp_nodes(self, x, y, direction):
-        """
-        Match simple 3-pin op-amp to circuit nodes.
+def lcapy_name(name, prefix):
+    """
+    Change a name so that lcapy recognizes the type of component.
 
-        The simple opamp symbol has only 3 pins: in+, in-, and out.
-        No explicit power pins.
+    Only the first underscore is kept, because lcapy cannot draw a subscript of a subscript.
 
-        Args:
-            x: horizontal coordinate of op-amp origin
-            y: vertical coordinate of op-amp origin
-            direction: Orientation ('down', 'left', 'up', 'right')
+    Args:
+        name (str): name in LTspice, for example ``U1``
+        prefix (str): type in lcapy, for example ``E``
 
-        Returns:
-            Dict mapping pin names to node numbers/names
-        """
-        # Pin positions for simple 3-pin op-amp in default orientation (down/R0)
-        pin_positions = {
-            "in_plus": (-32, 48),  # Non-inverting input (top left)
-            "in_minus": (-32, 80),  # Inverting input (bottom left)
-            "out": (32, 64),  # Output (right)
-        }
+    Returns:
+        str: name for lcapy, for example ``E1``
+    """
+    first, underscore, rest = re.sub(r"\W", "_", name).partition("_")
+    name = first + underscore + rest.replace("_", "")
+    if name.startswith(prefix):
+        return name
+    numbered = re.fullmatch(r"[A-Z]+(\d+)", name)
+    return prefix + (numbered.group(1) if numbered else name)
 
-        nodes = {}
-        for pin_name, (px, py) in pin_positions.items():
-            # Rotate pin position based on component direction
-            rx, ry = rotate_point(px, py, direction)
 
-            # Get node at this location
-            key = node_key(x + rx, y + ry)
-            nodes[pin_name] = self.nodes.get(key, "?")
+def make_component(group):
+    """
+    Create a component from a parsed SYMBOL.
 
-        return nodes
+    Args:
+        group (list): the SYMBOL line followed by its SYMATTR lines
 
-    def match_node(self, x, y, kind, direction):
-        """
-        Match a component at position (x, y) to its connected nodes.
+    Returns:
+        Component: the component
 
-        Args:
-            x: horizontal coordinate of component
-            y: vertical coordinate of component
-            x, y: Component coordinates
-            kind: Component type/symbol
-            direction: Component orientation
-
-        Returns:
-            dict: Node mapping for this component
-        """
-        # Handle op-amps specially
-        if kind in ("Opamps/UniversalOpamp2", "opamp"):
-            if kind == "Opamps/UniversalOpamp2":
-                return self.match_opamp_nodes(x, y, direction)
-            return self.match_simple_opamp_nodes(x, y, direction)
-
-        # Look for component in config
-        # Check two_terminal components
-        components_config = COMPONENTS_CONFIG.get("components", {})
-        two_term = components_config.get("two_terminal", {})
-        #        multi_term = components_config.get("multi_terminal", {})
-        #        three_term = components_config.get("three_terminal", {})
-
-        config = None
-        if kind in two_term:
-            config = two_term[kind]
-        elif kind.lower().startswith("res") and "res" in two_term:
-            config = two_term["res"]
-        elif kind.lower().startswith("cap") and "cap" in two_term:
-            config = two_term["cap"]
-        elif kind.lower().startswith("ind") and "ind" in two_term:
-            config = two_term["ind"]
-        elif kind.lower() == "voltage" or kind.lower().startswith("voltage"):
-            config = two_term.get("voltage")
-        elif kind.lower() == "current" or kind.lower().startswith("current"):
-            config = two_term.get("current")
-        elif kind.lower() == "ammeter" or kind.lower().startswith("ammeter"):
-            config = two_term.get("ammeter")
-        elif kind.lower() == "voltmeter" or kind.lower().startswith("voltmeter"):
-            config = two_term.get("voltmeter")
-
-        if config and "x_offset" in config:
-            # Two-terminal component with offsets
-            x_off = config["x_offset"]
-            y_off = config["y_offset"]
-            length = config["length"]
-
-            # Calculate pin positions
-            # Pin 1 at (x + x_off, y + y_off)
-            # Pin 2 at (x + x_off, y + length) for down orientation
-            if direction in ("down", "R0", "R"):
-                pin1_x, pin1_y = x + x_off, y + y_off
-                pin2_x, pin2_y = x + x_off, y + length
-            elif direction in ("right", "R270"):
-                # Rotate 90° CW: (x,y) -> (y, -x)
-                pin1_x, pin1_y = x + y_off, y - x_off
-                pin2_x, pin2_y = x + length, y - x_off
-            elif direction in ("up", "R180"):
-                # Rotate 180°: (x,y) -> (-x, -y)
-                pin1_x, pin1_y = x - x_off, y - y_off
-                pin2_x, pin2_y = x - x_off, y - length
-            elif direction in ("left", "R90"):
-                # Rotate 90° CCW: (x,y) -> (-y, x)
-                pin1_x, pin1_y = x - y_off, y + x_off
-                pin2_x, pin2_y = x - length, y + x_off
-            else:
-                # Default to down
-                pin1_x, pin1_y = x + x_off, y + y_off
-                pin2_x, pin2_y = x + x_off, y + length
-
-            key1 = node_key(pin1_x, pin1_y)
-            key2 = node_key(pin2_x, pin2_y)
-
-            return {
-                "n1": self.nodes.get(key1, "?"),
-                "n2": self.nodes.get(key2, "?"),
-                "pin0": self.nodes.get(key1, "?"),
-                "pin1": self.nodes.get(key2, "?"),
-            }
-
-        # Default: assume two-terminal at origin and direction-dependent endpoint
-        direction_offsets = {"right": (16, 0), "down": (0, 16), "left": (-16, 0), "up": (0, -16)}
-
-        offset = direction_offsets.get(direction, (16, 0))
-        key1 = node_key(x, y)
-        key2 = node_key(x + offset[0], y + offset[1])
-
-        return {"n1": self.nodes.get(key1, "?"), "n2": self.nodes.get(key2, "?")}
+    Raises:
+        LTspiceError: if the symbol cannot be converted
+    """
+    _, symbol, x0, y0, orientation = group[0]
+    attributes = {line[1]: line[2].strip() for line in group[1:] if line[0] == "SYMATTR"}
+    kind = find_symbol(symbol)
+    config = COMPONENTS_CONFIG[kind]
+    pins = {}
+    for pin, (x, y) in config["pins"].items():
+        dx, dy = rotate_point(x, y, orientation)
+        pins[pin] = (x0 + dx, y0 + dy)
+    return Component(kind, config["prefix"], attributes.pop("InstName", ""), pins, attributes)

@@ -1,27 +1,51 @@
-Releasing a new version
+Releasing a new version (X.Y.Z)
 
-# make sure all Jupyter notebooks in the docs folder still work
+# 1. set __version__ in ltparser/__init__.py
 
-# make sure things are not broken and that files match up
+# 2. make the top entry in CHANGELOG.rst "X.Y.Z (unreleased)"
+#    list any changed results or dropped python versions first
+  git log --oneline $(git describe --tags --abbrev=0)..HEAD
+
+# 3. write version and today's date to CITATION.cff, README.rst, and CHANGELOG.rst
+  make citation
+
+# 4. run all release checks, this also builds the JupyterLite site
+#    new files must be added to git first
+#    release-check fails if the version is not newer than every tag on github
   make rcheck
-  
-# update the version in setup.cfg and docs/conf.py
-  git commit setup.cfg docs/conf.py -m 'update version'
 
-# update CHANGELOG.txt  `git shortlog v0.4.1..HEAD`
-  git commit CHANGELOG.txt -m 'update recent changes' 
+# 5. commit so that the tag contains the correct citation
+  git commit -m 'release X.Y.Z' ltparser/__init__.py CITATION.cff README.rst CHANGELOG.rst
   git push
 
-# create release tag on github
-  git tag v0.4.4
-  git push origin v0.4.4
+# 6. make sure that nothing is left uncommitted, then test on linux, macos, and
+#    windows and wait until everything passes
+  git status
+  gh workflow run test.yaml
+  open https://github.com/scottprahl/ltparser/actions
 
-# create pure python package and upload to pypi
-  rm -rf dist/*
-  python3 -m build
-  python3 -m twine upload dist/*
+# 7. if today is not the date in CHANGELOG.rst, change the date there by hand and
+#    repeat steps 3 and 5
 
-# manually update release at
-  open https://github.com/scottprahl/ltparser
+# 8. deploy the JupyterLite site that rcheck built
+  make lite-deploy
+
+# 9. create release tag on github, it must match __version__
+  git tag X.Y.Z
+  git push origin X.Y.Z
+
+# 10. publish the release and paste in the notes from CHANGELOG.rst
+#     this starts the upload to pypi, which stops if the tag, version,
+#     changelog, and citation do not agree
+  open "https://github.com/scottprahl/ltparser/releases/new?tag=X.Y.Z"
+
+# 11. verify success
+  open https://github.com/scottprahl/ltparser/actions
   open https://pypi.org/project/ltparser/
-  open https://ltparser.readthedocs.io
+  open https://app.readthedocs.org/projects/ltparser/builds/
+  open "https://zenodo.org/search?q=ltparser"
+  open https://scottprahl.github.io/ltparser/
+
+# 12. wait for feedstock update, and check that its minimum python and
+#     dependencies match pyproject.toml
+  open https://github.com/conda-forge/ltparser-feedstock

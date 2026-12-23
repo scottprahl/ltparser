@@ -1,9 +1,7 @@
-# Core package files
-include LICENSE.txt
-include README.rst
 include CHANGELOG.rst
 include CITATION.cff
-include ltparser/components_config.json
+include LICENSE.txt
+include README.rst
 
-include tests/*.py
-include tests/examples/*.asc
+recursive-include tests *.py
+recursive-include docs/data *.asc

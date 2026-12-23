@@ -5,30 +5,18 @@ Handles loading and accessing component configuration data.
 """
 
 import json
-import os
+from pathlib import Path
 
 
 def load_components_config():
     """
-    Load components configuration from JSON file.
+    Load the symbols that can be converted.
 
     Returns:
-        dict: Component configuration dictionary
+        dict: prefix and pins of each symbol, by name
     """
-    # Try to find components_config.json in the same directory as this file
-    config_dir = os.path.dirname(os.path.abspath(__file__))
-    config_path = os.path.join(config_dir, "components_config.json")
-
-    if not os.path.exists(config_path):
-        # Try parent directory
-        config_path = os.path.join(os.path.dirname(config_dir), "components_config.json")
-
-    if os.path.exists(config_path):
-        with open(config_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-
-    # Return empty config if file not found
-    return {}
+    path = Path(__file__).with_name("components_config.json")
+    return json.loads(path.read_text(encoding="utf-8"))["symbols"]
 
 
 # Load configuration on module import

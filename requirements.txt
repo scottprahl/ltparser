@@ -1,5 +1,0 @@
-lcapy
-matplotlib
-numpy
-pyparsing
-pytest

@@ -5,31 +5,24 @@ A Python library for parsing LTspice .asc files and generating netlists
 compatible with lcapy for symbolic circuit analysis.
 """
 
-from .parser import LTspice
-from .nodes import NodeManager
 from .netlist import NetlistGenerator
-from .components import ComponentMatcher
+from .nodes import NodeManager
+from .parser import LTspice
 from .transformations import NetlistTransformer
+from .utils import LTspiceError, parse_value
 
 __version__ = "0.3.0"
 __author__ = "Scott Prahl"
 __email__ = "scott.prahl@oit.edu"
-__copyright__ = "2024-25 Scott Prahl"
+__copyright__ = "2022-2026, Scott Prahl"
 __license__ = "MIT"
-__url__ = "https://github.com/scottprahl/ltparser.git"
-
+__url__ = "https://github.com/scottprahl/ltparser"
 
 __all__ = [
     "LTspice",
-    "NodeManager",
+    "LTspiceError",
     "NetlistGenerator",
-    "ComponentMatcher",
     "NetlistTransformer",
-    # Expose transformation functions directly
-    "renumber_grounds",
-    "renumber_nodes",
+    "NodeManager",
+    "parse_value",
 ]
-
-# Convenience exports
-renumber_grounds = NetlistTransformer.renumber_grounds
-renumber_nodes = NetlistTransformer.renumber_nodes

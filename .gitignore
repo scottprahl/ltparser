@@ -1,28 +1,23 @@
 .DS_Store
-*.pyc
 .cache/
+.coverage
+.coverage.*
+.gh-pages/
+.ipynb_checkpoints/
 .jupyterlite.doit.db
+.lite_src/
 .pytest_cache/
+.rcheck/
 .ruff_cache/
 .venv/
-
+__pycache__/
+*.py[cod]
+*.egg-info/
+_site/
+build/
 dist/
-docs/.ipynb_checkpoints/
 docs/_build/
 docs/api/
-ltparser/__pycache__
-ltparser.egg-info/
-todo
-lite/
-tests/__pycache__/
+htmlcov/
+uv.lock
 
-# JupyterLite build artifacts
-_site/
-.lite_src/
-.jupyterlite.doit.db
-
-# GitHub Pages deployment worktree
-.gh-pages/
-
-# Temporary files
-.tmp

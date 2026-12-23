@@ -1,62 +1,62 @@
-"""Tests for ltparser.utils module."""
+"""Tests of converting values."""
 
 import pytest
-from ltparser.utils import clean_node_name, parse_direction, format_value, is_ground_node
+
+from ltparser import parse_value
+from ltparser.utils import node_key
 
 
-def test_clean_node_name():
-    """Test node name cleaning."""
-    assert clean_node_name("5") == "5"
-    assert clean_node_name("5;") == "5"
-    assert clean_node_name("10;") == "10"
-    assert clean_node_name("0_1;") == "0_1"
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("10", 10),
+        ("-12", -12),
+        ("12.", 12),
+        ("-.01", -0.01),
+        ("  4  ", 4),
+        ("1e-3", 1e-3),
+        ("1e3k", 1e6),
+        ("12f", 12e-15),
+        ("7pF", 7e-12),
+        ("5nA", 5e-9),
+        ("3u", 3e-6),
+        ("6.6u", 6.6e-6),
+        ("3uV", 3e-6),
+        ("3\u00b5A", 3e-6),
+        ("3\u03bcA", 3e-6),
+        ("1mA", 1e-3),
+        ("2M", 2e-3),
+        ("1mil", 25.4e-6),
+        ("10k", 1e4),
+        ("1K", 1e3),
+        ("1Meg", 1e6),
+        ("1MEG", 1e6),
+        ("1G", 1e9),
+        ("1T", 1e12),
+        ("10R", 10),
+        ("5V", 5),
+        ("32\u03a9", 32),
+        ("32\u2126", 32),
+        ("4k7", 4700),
+        ("4R7", 4.7),
+        ("2Meg2", 2.2e6),
+        ("4k7\u03a9", 4700),
+        ("-3.3e-2mA", -3.3e-5),
+        ("1k tol=5", 1000),
+    ],
+)
+def test_parse_value(text, expected):
+    """Prefixes do not depend on case, and units are ignored."""
+    assert parse_value(text) == expected
 
 
-def test_parse_direction_with_semicolon():
-    """Test direction parsing from lines with semicolons."""
-    line1 = "W 1 2; right"
-    main1, dir1 = parse_direction(line1)
-    assert main1 == "W 1 2"
-    assert dir1 == "right"
-
-    line3 = "R1 3 4 1000.0; down"
-    main3, dir3 = parse_direction(line3)
-    assert main3 == "R1 3 4 1000.0"
-    assert dir3 == "down"
+@pytest.mark.parametrize("text", [None, "", " ", "abc", "+", "{R}", "4.5k7", "4V7", "1 2 3"])
+def test_not_a_number(text):
+    """Anything that is not a number is None."""
+    assert parse_value(text) is None
 
 
-def test_parse_direction_without_semicolon():
-    """Test direction parsing from lines without semicolons."""
-    line2 = "W 1 2"
-    main2, dir2 = parse_direction(line2)
-    assert main2 == "W 1 2"
-    assert dir2 is None
-
-
-def test_format_value():
-    """Test value formatting."""
-    assert format_value(1000) == "1000"
-    assert format_value(1000.0) == "1000.0"
-    assert format_value("1k") == "1k"
-    assert format_value("{Vin}") == "{Vin}"
-
-
-def test_is_ground_node_numeric():
-    """Test ground node detection with numeric values."""
-    assert is_ground_node(0)
-    assert not is_ground_node(1)
-    assert not is_ground_node(5)
-
-
-def test_is_ground_node_string():
-    """Test ground node detection with string values."""
-    assert is_ground_node("0")
-    assert is_ground_node("0_1")
-    assert is_ground_node("0_2")
-    assert not is_ground_node("1")
-    assert not is_ground_node("5")
-
-
-# For backwards compatibility with unittest
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+def test_node_key():
+    """Coordinates are part of the key."""
+    assert node_key(100, 20) == "0100_0020"
+    assert node_key(-10, -20) == "-010_-020"
