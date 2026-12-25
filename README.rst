@@ -30,8 +30,8 @@
    :target: https://ltparser.readthedocs.io
    :alt: Docs
 
-.. |doi-badge| image:: https://img.shields.io/badge/DOI-not%20assigned-4c1
-   :target: https://github.com/scottprahl/ltparser/blob/main/CITATION.cff
+.. |doi-badge| image:: https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25642925-4c1
+   :target: https://doi.org/10.5281/zenodo.25642925
    :alt: DOI
 
 .. |lite-badge| image:: https://img.shields.io/badge/try-JupyterLite-4c1.svg
@@ -172,7 +172,7 @@ Citation
 If you use ``ltparser`` in academic or technical work, please cite:
 
 Prahl, S. (2026). *ltparser: Convert LTspice schematics to netlists for symbolic circuit analysis with lcapy*
-(Version 0.3.0) [Computer software]. https://github.com/scottprahl/ltparser
+(Version 0.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25642925
 
 BibTeX
 ^^^^^^
@@ -180,12 +180,18 @@ BibTeX
 .. code-block:: bibtex
 
    @software{ltparser_prahl_2026,
-     author  = {Scott Prahl},
-     title   = {{ltparser}: Convert LTspice schematics to netlists for symbolic circuit analysis with lcapy},
-     year    = {2026},
-     version = {0.3.0},
-     url     = {https://github.com/scottprahl/ltparser}
+     author    = {Scott Prahl},
+     title     = {{ltparser}: Convert LTspice schematics to netlists for symbolic circuit analysis with lcapy},
+     year      = {2026},
+     version   = {0.3.0},
+     doi       = {10.5281/zenodo.25642925},
+     url       = {https://github.com/scottprahl/ltparser},
+     publisher = {Zenodo}
    }
+
+The DOI above always resolves to the newest release.  Zenodo also assigns a separate DOI to every
+release.  To cite the exact version you used, choose it from the version list on the
+`Zenodo record <https://doi.org/10.5281/zenodo.25642925>`_.
 
 License
 -------

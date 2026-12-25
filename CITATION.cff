@@ -5,6 +5,8 @@ title: 'ltparser: Convert LTspice schematics to netlists for symbolic circuit an
   with lcapy'
 version: 0.3.0
 date-released: '2026-12-25'
+doi: 10.5281/zenodo.25642925
+url: https://doi.org/10.5281/zenodo.25642925
 repository-code: https://github.com/scottprahl/ltparser
 license: MIT
 authors:
