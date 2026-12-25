@@ -45,7 +45,3 @@ Releasing a new version (X.Y.Z)
   open https://app.readthedocs.org/projects/ltparser/builds/
   open "https://zenodo.org/search?q=ltparser"
   open https://scottprahl.github.io/ltparser/
-
-# 12. wait for feedstock update, and check that its minimum python and
-#     dependencies match pyproject.toml
-  open https://github.com/conda-forge/ltparser-feedstock

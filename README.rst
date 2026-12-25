@@ -14,10 +14,6 @@
    :target: https://pypi.org/project/ltparser/
    :alt: Python versions
 
-.. |conda-badge| image:: https://img.shields.io/conda/vn/conda-forge/ltparser?label=conda&color=4c1
-   :target: https://github.com/conda-forge/ltparser-feedstock
-   :alt: Conda
-
 .. |downloads-badge| image:: https://img.shields.io/pypi/dm/ltparser?color=4c1
    :target: https://pypi.org/project/ltparser/
    :alt: Downloads
@@ -44,7 +40,7 @@ ltparser
 
 =================  =====================================================================
 **Testing**        |test-badge| |coverage-badge|
-**Package**        |pypi-badge| |conda-badge| |pyversions-badge| |downloads-badge|
+**Package**        |pypi-badge| |pyversions-badge| |downloads-badge|
 **Documentation**  |readthedocs-badge| |doi-badge| |license-badge|
 **Explore**        |lite-badge|
 =================  =====================================================================
@@ -162,9 +158,9 @@ meter                   ``Ammeter``, and the symbols ``ammeter`` and ``voltmeter
 Installation
 ------------
 
-``ltparser`` needs Python 3.11 or later.  Until it is on PyPI, install it from GitHub::
+``ltparser`` needs Python 3.11 or later.  Install it with ``pip``::
 
-    pip install git+https://github.com/scottprahl/ltparser.git
+    pip install ltparser
 
 Citation
 --------
